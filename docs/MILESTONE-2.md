@@ -6,7 +6,9 @@ with what is already established for each, what is actually missing, and **how w
 it right** — because on this project that last question has been the difference between progress and
 three weeks of confident error.
 
-Ordered by value per unit of work. Nothing here is started.
+**Status, 2026-12-29:** fault descriptions (§1), engine speed (§2) and the relative steering angle (§3)
+are shipped. The service counters (§4) are shipped as raw numbers. Live lighting (§5) is closed with a
+negative result. What is still open is stated in each section.
 
 ---
 
@@ -205,18 +207,6 @@ to find out whether the vendor software has a lighting live-value screen at all 
 to capture *only* that screen with the proxy attached, which is the method that worked for the
 engine speed.
 
-## 6. Lighting module, live
-
-`0x79DE` → DS2 `15 <page>` on `0xD0`, four pages of sixteen bytes with data and a tail of empty
-pages. Content unknown; the bytes look like packed per-circuit status.
-
-Unlike the steering sensor there is no varying input in the capture, so this needs the experiment
-designed first: one lamp at a time, read, diff. That is a careful hour at the car with the lights on
-and the battery watching, and the payoff is smaller than anything above it. Worth doing, not worth
-doing first.
-
----
-
 ## What this cable can and cannot be made to do
 
 Worth settling, because it bounds everything else on this list.
@@ -294,8 +284,8 @@ the one class of artefact kept out of the repository, because a cluster image ca
 odometer and the `_wr` files are write images for the one thing this project rules out. More of
 them would be effort spent producing something we cannot use and would not publish.
 
-**What is worth capturing is traffic, not memory** — and specifically the two live-data screens in
-§2. Fifteen minutes of that is worth more than every module dump combined, because it is the only
+**What is worth capturing is traffic, not memory** — and specifically the steering screen in
+§3. Fifteen minutes of that is worth more than every module dump combined, because it is the only
 way to learn a command the cable knows and we do not.
 
 A note on method, since it has cost this project before: capture *one thing at a time*. The 4.1 MB
@@ -305,24 +295,9 @@ until the file was analysed days later.
 
 ---
 
-## Suggested order
+## What is left, in order
 
-1. **The ten-minute trip** (§5). It verifies shipped code and costs nothing.
-2. **The live-data capture** (§2), which also delivers §3. Needs the laptop and the engine running.
-3. **Fault descriptions** (§1). The largest piece, and the one that changes what the app is worth to
-   somebody who is not us. No car needed, so it can happen between trips.
-4. **Service interval** (§4), verified against the dashboard or not shipped.
-5. **Lighting** (§6), if there is appetite.
-
----
-
-## If you are at the car with ten minutes
-
-- Scan. The nine should read as before; the airbag tile should say the shadow memory is locked.
-- Press the airbag tile, read the explanation, and unlock it if you are willing. Expect `06/20`.
-- Check the **VTC1** tile. It is new and has never met a cable; whatever its fault memory says is
-  a result nobody has.
-- Press **Missing?**. Expect nothing found, and let it finish.
-- Leave the steering angle for the laptop trip in §2 — our app does not decode it yet, so turning
-  the wheel for this app's benefit gains nothing the vendor software would not give better.
-- Share the log.
+1. **The steering screen, captured alone** (§3), wheel swept lock to lock. Needs the laptop and the proxy.
+2. **The service counters** (§4), read before and after the next service reset.
+3. **A live engine-speed display** (§2). Polling only; no car needed to build it.
+4. **The airbag descriptions** (§1), once the lookup from the parameter to the text is found.

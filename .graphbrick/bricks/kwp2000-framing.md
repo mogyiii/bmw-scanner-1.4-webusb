@@ -5,8 +5,8 @@ status: built
 tags: abs, checksum, dme, framing, kwp2000, protocol, vtc1, xor
 source:
 - web/js/protocol.js#splitKwpReply  [67d3d78210350107]
-- web/js/session.js#readKwpModule  [af31a228a0082031]
-- docs/STATE.md#The protocol  [d6ed89213361a298]
+- web/js/session.js#readKwpModule  [962cd3c5c0ca3947]
+- docs/STATE.md#The protocol  [eb179a8e15586a4c]
 builds_on:
 - reply-echo-split
 ---

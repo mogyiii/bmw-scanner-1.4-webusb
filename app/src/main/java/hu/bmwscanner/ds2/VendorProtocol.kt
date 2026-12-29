@@ -189,9 +189,12 @@ object VendorProtocol {
      * established and this project has no reason to find out: the owner's requirements never
      * included writing anything, and odometer modification was ruled out at the start.
      *
-     * Listed so that a future reader sweeping the command set has this one already marked.
+     * `0x3AED` is the oil service reset, DS2 `0C 12 01`: service `0C` is an actuator call, so a
+     * write. The cluster refused it with `A2` even from the vendor's own software.
+     *
+     * Listed so that a future reader sweeping the command set has these already marked.
      */
-    val KNOWN_WRITES: IntArray = intArrayOf(0xC751)
+    val KNOWN_WRITES: IntArray = intArrayOf(0xC751, 0x3AED)
 
     /** The 57 addresses the vendor sends [Command.QUERY] to, in order. */
     val QUERY_ADDRESSES: IntArray = intArrayOf(

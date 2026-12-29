@@ -55,7 +55,7 @@ The procedure for capturing the vendor software at the car existed only as a not
 It is the procedure that produced the proxy logs, which are the primary evidence for the entire
 command set, so it belongs here.
 
-`docs/testing-on-the-car.md` is the *other* procedure — driving our own app from the phone. This one
+`docs/testing-on-the-car.md` is the *other* procedure — driving the retired Android app from the phone. This one
 is for the laptop, the VM and the vendor software.
 
 ### Before touching anything: confirm it works without the proxy

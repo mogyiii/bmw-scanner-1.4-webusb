@@ -4,8 +4,8 @@ kind: doc
 status: built
 tags: bmw, ds2, kwp2000, overview, webusb
 source:
-- README.md  [8cb0744c0c9b3b53]
-- docs/STATE.md#The short version  [2a7eeffe587501f2]
+- README.md  [c5b576daff57f8b2]
+- docs/STATE.md#The short version  [4eb1b207cdcab5c2]
 ---
 Reads BMW DS2-era control modules (E36/E38/E39/E46/E53/Z3/Z4) through a "BMW Scanner 1.4.0" cable (USB 0333:0137) from a web page over WebUSB, no vendor Windows software (BMWScan140.exe / PA-Soft).
 Features: fault codes (live + shadow memory) with 374 vendor descriptions, clearing (DS2 + KWP2000, with read-back), module identification, odometer, VIN, engine speed, live steering angle, unknown-module sweep -> GitHub issue. EN/DE/HU.

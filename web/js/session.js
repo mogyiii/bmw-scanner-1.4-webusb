@@ -14,6 +14,17 @@
 import { PARITY } from './ftdi.js';
 import * as P from './protocol.js';
 
+/*
+ * Every `reason` below, and the message of the one error thrown here, is a key into `i18n.js` and
+ * not a sentence: this file does not know which language the page is in, and `app.js` does.
+ * `reasonVars` carries whatever the string has to be filled in with.
+ */
+const rejected = (code) => ({
+  ok: false,
+  reason: 'clear.rejected',
+  reasonVars: { code: code.toString(16).toUpperCase().padStart(2, '0') },
+});
+
 /** Opens a session on one address, leaving the line at 9600 8E1 and ready for queries. */
 async function connect(ftdi, addr, onTrace) {
   await ftdi.setBaudRate(19200);
@@ -28,9 +39,7 @@ async function connect(ftdi, addr, onTrace) {
   const decoded = P.decodeAnnouncement(announcement);
   if (!decoded) return null;
   if (!P.matchesRecordedCable(announcement)) {
-    throw new Error(
-      'A kábel máshogy jelentkezett be, mint amire a rögzített válaszunk szól. ' +
-      'Nem küldök olyan választ, ami egy másik kihívásra készült.');
+    throw new Error('reason.othercable');
   }
 
   let key = decoded.key;
@@ -88,11 +97,11 @@ async function readFaultStore(session, mod, command, label) {
  */
 async function readDs2Module(ftdi, mod, onTrace) {
   const session = await connect(ftdi, mod.addr, onTrace);
-  if (!session) return { ...mod, present: false, reason: 'nincs kapcsolat' };
+  if (!session) return { ...mod, present: false, reason: 'reason.nolink' };
 
   const ident = P.splitReply(await session.send(P.buildFrame(P.CMD.QUERY, mod.addr), '0x46F1'), mod.addr);
   if (!ident || !P.isPositive(ident.answer)) {
-    return { ...mod, present: false, reason: 'nem válaszolt' };
+    return { ...mod, present: false, reason: 'reason.silent' };
   }
 
   const adfgReply = P.splitReply(await session.send(P.buildFrame(P.CMD.ADFG, mod.addr), '0x71A0'), mod.addr);
@@ -107,7 +116,7 @@ async function readDs2Module(ftdi, mod, onTrace) {
   const shadow = await readFaultStore(session, mod, P.CMD.SHADOW, '0x9E56');
 
   // Two modules carry something the header wants. The cluster knows the mileage and its own stored
-  // VIN; the immobiliser is told the engine speed, which is the only live value this app reads and
+  // VIN; the immobiliser is told the engine speed, which is the one live value a scan reads and
   // is not where anyone would look for it.
   let mileage = null;
   let vin = '';
@@ -146,7 +155,7 @@ async function readDs2Module(ftdi, mod, onTrace) {
 }
 
 /**
- * Reads a module that ignores DS2 - the engine controller and the ABS.
+ * Reads a module that ignores DS2 - the engine controller, the Valvetronic and the ABS.
  *
  * The order is the capture's: the DS2 identify that gets no answer, then identification, VIN and the
  * fault memory over KWP. The dead `0x46F1` is sent because the vendor sends it and this project has
@@ -156,12 +165,12 @@ async function readDs2Module(ftdi, mod, onTrace) {
  */
 async function readKwpModule(ftdi, mod, onTrace) {
   const session = await connect(ftdi, mod.addr, onTrace);
-  if (!session) return { ...mod, present: false, reason: 'nincs kapcsolat' };
+  if (!session) return { ...mod, present: false, reason: 'reason.nolink' };
 
   await session.send(P.buildFrame(P.CMD.QUERY, mod.addr), '0x46F1');
   const identReply = await session.send(P.buildFrame(P.CMD.KWP_IDENT, mod.addr), '0x06F3');
   const identFrames = P.splitKwpReply(identReply, mod.addr);
-  if (!identFrames.answer) return { ...mod, present: false, reason: 'nem válaszolt' };
+  if (!identFrames.answer) return { ...mod, present: false, reason: 'reason.silent' };
 
   const vinReply = P.splitKwpReply(await session.send(P.buildFrame(P.CMD.KWP_VIN, mod.addr), '0x0DE7'), mod.addr);
   let vin = '';
@@ -189,25 +198,23 @@ async function readKwpModule(ftdi, mod, onTrace) {
  */
 export async function clearFaults(ftdi, mod, onTrace) {
   const session = await connect(ftdi, mod.addr, onTrace);
-  if (!session) return { ok: false, reason: 'nincs kapcsolat' };
+  if (!session) return { ok: false, reason: 'reason.nolink' };
 
   if (mod.kwp) {
     const reply = P.splitKwpReply(await session.send(P.buildFrame(P.CMD.KWP_CLEAR, mod.addr), '0x41AC'), mod.addr);
-    if (!reply.answer) return { ok: false, reason: 'nem válaszolt' };
+    if (!reply.answer) return { ok: false, reason: 'reason.silent' };
     const d = reply.answer.data;
     if (d[0] === 0x54) return { ok: true };
     if (d[0] === 0x7f) {
-      return { ok: false, reason: d[2] === 0x22
-        ? 'a vezérlő elutasította — a körülmények nem megfelelők (gyújtás 2-es állásban, motor leállítva)'
-        : `a vezérlő elutasította (0x${d[2].toString(16).toUpperCase()})` };
+      return d[2] === 0x22 ? { ok: false, reason: 'clear.conditions' } : rejected(d[2]);
     }
-    return { ok: false, reason: 'értelmezhetetlen válasz' };
+    return { ok: false, reason: 'clear.garbled' };
   }
 
   const reply = P.splitReply(await session.send(P.buildFrame(P.CMD.CLEAR, mod.addr), '0x1BCF'), mod.addr);
-  if (!reply || !reply.answer) return { ok: false, reason: 'nem válaszolt' };
+  if (!reply || !reply.answer) return { ok: false, reason: 'reason.silent' };
   if (P.isPositive(reply.answer)) return { ok: true };
-  return { ok: false, reason: `a vezérlő elutasította (0x${reply.answer[2].toString(16).toUpperCase()})` };
+  return rejected(reply.answer[2]);
 }
 
 /**
@@ -242,30 +249,31 @@ export async function pollSteering(ftdi, { onSample, shouldStop } = {}) {
  */
 export async function unlockShadow(ftdi, mod, onTrace) {
   const session = await connect(ftdi, mod.addr, onTrace);
-  if (!session) return { ok: false, reason: 'nincs kapcsolat' };
+  if (!session) return { ok: false, reason: 'reason.nolink' };
 
   const ident = P.splitReply(await session.send(P.buildFrame(P.CMD.QUERY, mod.addr), '0x46F1'), mod.addr);
-  if (!ident || !P.isPositive(ident.answer)) return { ok: false, reason: 'nem válaszolt' };
+  if (!ident || !P.isPositive(ident.answer)) return { ok: false, reason: 'reason.silent' };
 
   const arg = P.shadowUnlockArgument(ident.answer);
-  if (!arg) return { ok: false, reason: 'az azonosító túl rövid a feloldáshoz' };
+  if (!arg) return { ok: false, reason: 'reason.shortident' };
 
   await session.send(P.buildFrame(P.SHADOW_UNLOCK.PRIME, mod.addr, [0xff, 0xff]), '0x44DB');
   const grant = P.splitReply(
     await session.send(P.buildFrame(P.SHADOW_UNLOCK.GRANT, mod.addr, arg), '0xC751'), mod.addr);
   if (!grant || !P.isPositive(grant.answer)) {
-    return { ok: false, reason: 'a vezérlő nem fogadta el a feloldást' };
+    return { ok: false, reason: 'reason.unlockrefused' };
   }
 
   const shadow = await readFaultStore(session, mod, P.CMD.SHADOW, '0x9E56');
-  if (!shadow || shadow.locked) return { ok: false, reason: 'a feloldás után is zárolt' };
+  if (!shadow || shadow.locked) return { ok: false, reason: 'reason.stilllocked' };
   return { ok: true, shadow };
 }
 
 /**
  * Looks for modules at addresses this software does not know about.
  *
- * The vendor probes fifty-seven addresses and this car answers on nine; another car will answer on
+ * The vendor probes fifty-six addresses over DS2 and eight over KWP, and the test car answers on
+ * ten; another car will answer on
  * a different set. Anything that identifies itself from an address not in `MODULES` is a module
  * somebody else's car has, and its identity bytes are exactly what would be needed to add it. So
  * the sweep collects them and hands them over verbatim rather than trying to guess what they are.

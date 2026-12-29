@@ -4,7 +4,7 @@
  * These live apart from `app.js` because they are the part that had never been exercised. The
  * sweep needs a cable and an unfamiliar car, so the issue button could only ever be tried by
  * someone in a car park with a module we have no tile for - which is to say, never. Pure functions
- * with no DOM in them can be tested from `node` against made-up modules, and `protocol.test.mjs`
+ * with no DOM in them can be tested from `node` against made-up modules, and `report.test.mjs`
  * now does.
  *
  * Nothing here touches the network. `issueUrl` returns a string; whether it is opened is `app.js`'s
@@ -94,8 +94,8 @@ export function issueUrl(repo, found) {
  * car returns `0000000`. Redacting that identifies nobody, and its hex form is a run of `30` bytes
  * common enough to hit unrelated frames. A chassis number has letters in it; filler does not.
  *
- * Longest first matters: the cluster gives the full seventeen characters and the engine controller
- * and ABS a seven-character short form, and the short one is a tail of the long one. Replacing the
+ * Longest first matters: the ABS gives a fourteen-character form and the engine controller
+ * and the cluster a seven-character short one, and the short one is a tail of the long one. Replacing the
  * short form first would leave the long one's head stranded in the text.
  */
 export function vinsIn(results) {
@@ -105,11 +105,12 @@ export function vinsIn(results) {
 }
 
 /**
- * Takes the chassis number out of a report, in both of the forms it appears in.
+ * Takes the chassis number out of a report, in all three of the forms it appears in.
  *
- * The decoded line is the obvious one. The raw trace is not: the cluster's reply carries the VIN as
- * ASCII bytes, so `P.hex` prints it as `4B 50 30 34 32 32 30` and a redaction that only scrubbed
- * the readable line would leave the number in plain sight two screens further down while telling
+ * The decoded line is the obvious one. The raw trace is not: the engine controller and the ABS
+ * send the VIN as ASCII bytes, which `P.hex` prints as `4B 50 30 34 32 32 30`, and the cluster
+ * sends two letters and then packed decimal, `4B 50 04 22 00`. A redaction that only scrubbed the
+ * readable line would leave the number in plain sight two screens further down while telling
  * the user it had been removed. That is worse than not offering the option at all.
  *
  * The hex is replaced byte-for-byte with `..` so the trace keeps its length and column alignment.
@@ -120,6 +121,26 @@ export function redactVins(text, vins, placeholder = '[chassis number removed]')
     const hex = [...vin].map((c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
     text = text.split(vin).join(placeholder);
     text = text.split(hex.join(' ')).join(hex.map(() => '..').join(' '));
+    // The cluster's form, always of the last seven characters. Five digits leave half a byte over;
+    // `decodeIkeVin` drops that nibble as padding, so any value of it has to match here.
+    const short = vin.slice(-7);
+    if (/^[A-Z]{2}\d{5}$/.test(short)) {
+      const d = short.slice(2);
+      const packed = [...hex.slice(-7, -5), d.slice(0, 2), d.slice(2, 4), `${d[4]}[0-9A-F]`];
+      text = text.replace(new RegExp(`\\b${packed.join(' ')}\\b`, 'g'), packed.map(() => '..').join(' '));
+    }
   }
   return text;
+}
+
+/**
+ * What a read-back after a clear found, over both stores.
+ *
+ * A locked shadow store has no count at all, so it is reported as locked rather than added in:
+ * adding it once made the page announce "NaN faults", and counting it as zero would have called a
+ * store empty that nobody had read.
+ */
+export function faultsLeft({ faults, shadow }) {
+  const locked = !!(shadow && shadow.locked);
+  return { count: faults.count + (shadow && !locked ? shadow.count : 0), locked };
 }

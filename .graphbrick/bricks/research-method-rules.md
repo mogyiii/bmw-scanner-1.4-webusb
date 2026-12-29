@@ -5,7 +5,7 @@ status: built
 tags: lessons, method, rules, testing, verification
 source:
 - docs/STATE.md#Mistakes worth not repeating  [9d22c0a3247ed9d2]
-- README.md#Documentation  [8b620da040f8f960]
+- README.md#Documentation  [79fb57bbf79c61c9]
 part_of:
 - project-overview
 ---

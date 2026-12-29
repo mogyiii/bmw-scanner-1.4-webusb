@@ -4,9 +4,9 @@ kind: api
 status: built
 tags: flow, modules, read-all, scan, session
 source:
-- web/js/session.js#scan  [13bfc820968711ce]
-- web/js/session.js#readDs2Module  [5d2c6961b25b22b5]
-- web/js/session.js#readKwpModule  [af31a228a0082031]
+- web/js/session.js#scan  [7f9bcffc3e312401]
+- web/js/session.js#readDs2Module  [e545cb21e5317519]
+- web/js/session.js#readKwpModule  [962cd3c5c0ca3947]
 builds_on:
 - ds2-fault-memory
 - ident-decoding

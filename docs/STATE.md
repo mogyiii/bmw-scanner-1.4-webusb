@@ -1,4 +1,6 @@
-# Where this project stands — 2026-11-05
+# Where this project stands — 2026-12-29
+
+The dated banners below are kept as they were written. The sections after them are current.
 
 > # 🎉 The browser version read the car — 2026-11-05
 >
@@ -99,7 +101,8 @@ them to pick this up. `findings.md` is the full record; this is what it adds up 
 
 ## The short version
 
-**It works.** All nine modules the vendor's own software finds, read from a phone or a browser,
+**It works.** All nine modules the vendor's own software finds, and the Valvetronic it never asks
+for faults, read from a phone or a browser,
 across both protocols the car uses, including the shadow memories. The codes match the vendor's
 output byte for byte, and `web/js/protocol.test.mjs` keeps them matching.
 
@@ -111,7 +114,7 @@ output byte for byte, and `web/js/protocol.test.mjs` keeps them matching.
 |---|---|
 | The protocol | Recovered from the vendor executable, then recorded off the wire through `tools/ftd2xx-proxy` while the genuine software did a complete scan |
 | Our sequence is right | `tools/ds2-probe-win` sent the same frames through the genuine driver and the cluster answered |
-| The readings are right | 23 decoder cases in `web/js/protocol.test.mjs`, each one real captured bytes checked against the text the vendor printed for those same bytes |
+| The readings are right | 67 checks in `web/js/protocol.test.mjs`, each one real captured bytes checked against the text the vendor printed for those same bytes |
 
 ### The control set — this car, 2026-11-05
 
@@ -179,7 +182,7 @@ for every address** — reusing one works for two or three frames and then rots.
 
 Replies are two frames end to end: our own request echoed by the K-line, then the module's answer.
 
-**The engine controller and the ABS are not DS2 modules.** `0x46F1` returns nothing but the echo,
+**The engine controller, the Valvetronic and the ABS are not DS2 modules.** `0x46F1` returns nothing but the echo,
 for us and for the vendor alike. They speak KWP2000, framed `[B8][target][source][len][data][xor]`
 — and the checksum is an **XOR**, not the additive sum ISO 14230 specifies. Checked across the whole
 capture: `B8^29^F1^02^1A^86 = FE`, which is the byte on the wire. Before that was measured, KWP
@@ -196,6 +199,11 @@ guessing. Only what is in scope is listed; the capture holds another forty-odd c
 DS2   0x46F1  00        identify            0x71A0  0E        assembly release (ADFG)
       0xC731  04 page   fault memory        0x9E56  14 page   shadow fault memory
       0x1BCF  05        clear faults
+
+      0x8DE3  02 01     odometer (IKE)      0xC6E1  02 02     short VIN (IKE)
+      0xA358  02 03     service counters    0x5132  6B        EWS status, engine speed
+      0xA651  0B 01     steering angle      0x79DE  15 page   LCM pages, static
+      0x44DB  90 FF FF  and 0xC751  95 <4 identity bytes>     SRS shadow unlock, on request only
 
 KWP   0x06F3  1A 80     identification      0xC358  18 02 FF FF   fault memory
       0x0DE7  1A 90     VIN                 0x41AC  14 FF FF      clear faults
@@ -221,19 +229,19 @@ fault.
 The candidates are written up properly in [`MILESTONE-2.md`](MILESTONE-2.md) — what is established
 for each, what is actually missing, and how we would know we got it right. In brief:
 
-- **The ABS and the shadow memory have not been read by this app yet.** Everything else has: the
-  browser version ran at the car (see the banner), but the run predates both of today's additions.
-  The control set in the table is what to check them against — four codes from `0x29` and `06/20`
-  in the airbag module's shadow store.
-- **Fault descriptions** exist only for the codes this car has produced — twelve of them, each one
-  the vendor's own text. The rest of the table is in the binary as contiguous short-string arrays
-  with a per-module base code (`0x57`'s starts at `0x04`, so index = code − 4, which yields
-  "Wrong LWS-ID" for `0B` and matches the vendor). Mapping all sixty modules is a day's work and
-  nothing depends on it. An unknown code deliberately gets no description rather than a guess.
-- **Live data** is identified but not implemented: `0xA651` (DS2 `0B 01`) on the steering angle
-  sensor, `0x99C7` (DS2 `0B`) on the SRS, `0x79DE` (DS2 `15 n`) on the lighting module, `0x413C`
-  and `0x49C8` (KWP `22 10 00` / `22 30 00`) on the ABS. The scaling of the values is not known —
-  the capture shows the bytes, not what they mean.
+- **The steering sensor's absolute angle.** `0xA651` gives a relative angle that wraps; where the
+  coarse part lives is unknown.
+- **The service counters** `980 / 365 / 3000` are shown without a label until a reading before and
+  after a service reset says which is which.
+- **Airbag fault descriptions.** 374 descriptions ship for five other modules; the airbag's text is
+  composed from two tables and the lookup between them has not been found.
+- **ABS live values**, `0x413C` and `0x49C8` (KWP `22 10 00` / `22 30 00`): the bytes are known, the
+  scaling is not. The airbag's `0x99C7` is empty on this car and the lighting module's `0x79DE` is
+  static, so neither is a live value.
+- **`0x50`**, reported from another car in issue #2, is probably the multifunction steering wheel and
+  stays without a tile until something confirms it.
+- **The sign-on response** is a replay of a recorded one. A cable that announces itself differently
+  cannot be used until the calculation behind it is known.
 - **The fault entry layout** is now checked on five DS2 modules rather than three, including the
   three different entry sizes (3, 10 and 14 bytes). The raw bytes still stay on screen, because the
   rule is fitted rather than derived.

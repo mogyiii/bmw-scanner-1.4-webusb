@@ -5,7 +5,7 @@ status: built
 tags: 0x9e56, 0xc751, airbag, fault-memory, shadow, srs, unlock
 source:
 - web/js/protocol.js#SHADOW_UNLOCK  [f463660cb3fe3fab]
-- web/js/session.js#unlockShadow  [88d123a010ca4278]
+- web/js/session.js#unlockShadow  [46f1d89132ec6a44]
 - docs/findings.md#✅ The ABS reads, and the shadow memory has a lock — 2026-11-05  [3e40654a48c2a0a2]
 builds_on:
 - ds2-fault-memory

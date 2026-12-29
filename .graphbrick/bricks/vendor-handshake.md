@@ -5,7 +5,7 @@ status: built
 tags: announcement, dtr, handshake, key, protocol, v144bn9
 source:
 - web/js/protocol.js#decodeAnnouncement  [fb9f4ce5ab62f8f0]
-- web/js/session.js#connect  [435d41a8f849d722]
+- web/js/session.js#connect  [55251784082ea1d4]
 - HANDOVER.md#Run 23: the cable works. Proven on the car, by our own software.  [b410c0621e706c1d]
 builds_on:
 - cable-hardware

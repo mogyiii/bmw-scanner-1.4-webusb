@@ -4,7 +4,7 @@ kind: rule
 status: built
 tags: copyright, gitignore, legal, licence, mit, vendor
 source:
-- README.md#Nothing here is a modified copy of anything  [93c6f23d1dac7c83]
+- README.md#Nothing here is a modified copy of anything  [979260de95080c0b]
 - README.md#Licence  [aa97789795cb4688]
 - LICENSE  [f1f0d29661bbc9a4]
 - .gitignore#unpacked  [71cbba3fd58899c0]

@@ -35,7 +35,8 @@ this app ships; translating 374 technical fault descriptions by hand would produ
 German for faults nobody has verified. The twelve hand-written entries are the exception and do
 carry Hungarian.
 
-All strings live in `js/i18n.js`; the markup carries `data-i18n` keys rather than words. The fault
+All strings live in `js/i18n.js`; the markup carries `data-i18n` keys rather than words, and
+`js/session.js` reports a failure as a key rather than a sentence. The fault
 descriptions are the one place where the English is not a translation — both languages come from
 the vendor software's own report, so the English is the original.
 
@@ -43,8 +44,8 @@ the vendor software's own report, so the English is the original.
 
 **The first load needs a network. Nothing after that does.** WebUSB only runs in a secure context,
 so the page has to come from `https://` or `localhost` — it cannot be opened as a file off a USB
-stick. Once it has loaded once, the service worker holds `index.html`, the manifest and the five
-JavaScript files, and the app starts with no signal at all. That is the normal situation in a car
+stick. Once it has loaded once, the service worker holds `index.html`, the manifest and the seven
+JavaScript files the page runs on, and the app starts with no signal at all. That is the normal situation in a car
 park and the reason the cache exists.
 
 `demo.js` is deliberately not precached: it is only ever fetched by `?demo=1`, and the offline case
@@ -107,14 +108,16 @@ carry very different amounts:
 - **the copy button** carries the whole log — chassis number, odometer, every fault code and all of
   the raw traffic.
 
-The chassis number is left out by default, and that option does what it says. The VIN appears twice
-in a log: once as the decoded line, and once as ASCII bytes inside the cluster's reply, where
-`P.hex` prints it as `4B 50 30 34 32 32 30`. Scrubbing only the readable line would leave the number
+The chassis number is left out by default, and that option does what it says. The VIN appears in
+a log three ways: as the decoded line, as ASCII bytes in the engine controller's and the ABS's
+replies, where `P.hex` prints it as `4B 50 30 34 32 32 30`, and in the cluster's reply as two letters
+followed by packed decimal, `4B 50 04 22 00`. Scrubbing only the readable line would leave the number
 in plain sight two screens further down while reporting it removed, which is worse than not offering
-the option — so the hex goes too, replaced byte-for-byte with `..` so the frame keeps its length.
+the option — so both hex forms go too, replaced byte-for-byte with `..` so the frame keeps its
+length. The packed form was missed until 2026-12-29; early v0.82 builds still miss it.
 
-Three forms exist on the test car: the cluster's full `AY31060KP04220`, the seven-character short
-form the engine controller and ABS give, and `0000000` from the Valvetronic, which has none stored.
+Three values exist on the test car: the ABS's long `AY31060KP04220`, the seven-character short form
+the engine controller and the cluster give, and `0000000` from the Valvetronic, which has none stored.
 The first two are redacted longest-first so the short one cannot survive as a tail of the long one.
 The filler is left alone — it identifies nobody, and a run of `30` bytes is common enough in a trace
 to damage unrelated frames.
@@ -135,9 +138,11 @@ is a replay — a diagnostic screen that cannot be told apart from a live one is
 | `js/session.js` | the measured order of the conversation, per module |
 | `js/app.js` | tiles and dialogs; knows nothing about USB |
 | `js/report.js` | the unknown-module issue text, the link, and redacting the chassis number |
+| `js/version.js` | the version number, which `sw.js` has to repeat |
 | `js/demo.js` | recorded replies for `?demo=1` |
 | `js/i18n.js` | every string, in English, German and Hungarian |
 | `js/protocol.test.mjs` | the decoders against the vendor software's own answers |
+| `js/report.test.mjs` | the issue report, redaction, translations and the version |
 
 The numbers in those files are measured, not chosen. The 800 ms quiet period in `readUntilQuiet` is
 the one that matters most: at 200 ms every reply came back cut in half, and finding that out took
@@ -175,6 +180,7 @@ module looks like. The symbols live in one block at the top of `index.html`:
 |---|---|---|
 | `ic-zke` | ZKE | body electronics, doors and locking |
 | `ic-dme` | DME | engine controller |
+| `ic-vtc` | VTC1 | Valvetronic |
 | `ic-abs` | ABS | ABS / DSC |
 | `ic-ews` | EWS | immobiliser |
 | `ic-lew` | LEW | steering angle sensor |
@@ -182,6 +188,8 @@ module looks like. The symbols live in one block at the top of `index.html`:
 | `ic-ike` | IKE | instrument cluster |
 | `ic-srs` | SRS | airbag |
 | `ic-lcm` | LCM | lighting control |
+| `ic-rad` | RAD | radio |
+| `ic-hunt` | — | the **Missing?** tile |
 
 To replace one, swap the paths inside its `<symbol>` and leave everything else alone. They are
 stroked line art on a 24×24 grid with no `fill`, `stroke` or colour of their own — stroke width and

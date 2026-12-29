@@ -122,6 +122,10 @@ const STRINGS = {
     'reason.nolink': 'nincs kapcsolat',
     'reason.silent': 'nem válaszolt',
     'reason.notrecorded': 'nincs rögzítve',
+    'reason.othercable': 'a kábel máshogy jelentkezett be, mint amire a rögzített válasz szól — más kihívásra készült választ az app nem küld',
+    'reason.shortident': 'az azonosító túl rövid a feloldáshoz',
+    'reason.unlockrefused': 'a vezérlő nem fogadta el a feloldást',
+    'reason.stilllocked': 'a feloldás után is zárolt',
 
     'store.live': 'Hibamemória',
     'store.shadow': 'Árnyékmemória',
@@ -134,6 +138,7 @@ const STRINGS = {
     'clear.refused': 'Nem sikerült: {reason}.',
     'clear.readback': 'Törölve. Visszaolvasás…',
     'clear.empty': 'Törölve, a memória üres.',
+    'clear.emptylocked': 'A törlést a vezérlő elfogadta, az élő hibamemória üres. Az árnyékmemória zárolt, a tartalma ismeretlen.',
     'clear.live': 'A vezérlő elfogadta a törlést, de {n} hiba azonnal visszajött — ezek élő hibák, '
       + 'nem csak tárolt bejegyzések.',
     'clear.live.one': 'A vezérlő elfogadta a törlést, de a hiba azonnal visszajött — ez élő hiba, '
@@ -205,6 +210,7 @@ const STRINGS = {
     'log.locked': 'ZÁROLT',
     'log.raw': '--- nyers forgalom ---',
     'log.km': 'kilométeróra',
+    'log.page': 'lap',
   },
 
   en: {
@@ -315,6 +321,10 @@ const STRINGS = {
     'reason.nolink': 'no link',
     'reason.silent': 'no answer',
     'reason.notrecorded': 'not recorded',
+    'reason.othercable': 'the cable announced itself differently from the one the recorded response answers, and the app will not send a response made for another challenge',
+    'reason.shortident': 'the identity is too short for the unlock',
+    'reason.unlockrefused': 'the module did not accept the unlock',
+    'reason.stilllocked': 'still locked after the unlock',
 
     'store.live': 'Fault memory',
     'store.shadow': 'Shadow memory',
@@ -327,6 +337,7 @@ const STRINGS = {
     'clear.refused': 'Failed: {reason}.',
     'clear.readback': 'Cleared. Reading back…',
     'clear.empty': 'Cleared, the memory is empty.',
+    'clear.emptylocked': 'The module accepted the clear and its live fault memory is empty. The shadow memory is locked, so its contents are unknown.',
     'clear.live': 'The module accepted the clear, but {n} faults came straight back — these are '
       + 'live faults, not just stored entries.',
     'clear.live.one': 'The module accepted the clear, but the fault came straight back — it is a '
@@ -399,6 +410,7 @@ const STRINGS = {
     'log.locked': 'LOCKED',
     'log.raw': '--- raw traffic ---',
     'log.km': 'odometer',
+    'log.page': 'page',
   },
   de: {
     'app.title': 'BMW-Diagnose',
@@ -508,6 +520,10 @@ const STRINGS = {
     'reason.nolink': 'keine Verbindung',
     'reason.silent': 'keine Antwort',
     'reason.notrecorded': 'nicht aufgezeichnet',
+    'reason.othercable': 'das Kabel hat sich anders gemeldet als das, zu dem die aufgezeichnete Antwort gehört — eine Antwort auf eine andere Abfrage sendet die App nicht',
+    'reason.shortident': 'die Identifikation ist zu kurz für die Freischaltung',
+    'reason.unlockrefused': 'das Steuergerät hat die Freischaltung nicht angenommen',
+    'reason.stilllocked': 'auch nach der Freischaltung gesperrt',
 
     'store.live': 'Fehlerspeicher',
     'store.shadow': 'Schattenspeicher',
@@ -520,6 +536,7 @@ const STRINGS = {
     'clear.refused': 'Fehlgeschlagen: {reason}.',
     'clear.readback': 'Gelöscht. Wird erneut ausgelesen…',
     'clear.empty': 'Gelöscht, der Speicher ist leer.',
+    'clear.emptylocked': 'Das Steuergerät hat das Löschen angenommen, der Fehlerspeicher ist leer. Der Schattenspeicher ist gesperrt, sein Inhalt ist unbekannt.',
     'clear.live': 'Das Steuergerät hat das Löschen angenommen, aber {n} Fehler kamen sofort '
       + 'zurück — das sind aktive Fehler, keine bloß gespeicherten Einträge.',
     'clear.live.one': 'Das Steuergerät hat das Löschen angenommen, aber der Fehler kam sofort '
@@ -598,6 +615,7 @@ const STRINGS = {
     'log.locked': 'GESPERRT',
     'log.raw': '--- Rohdaten ---',
     'log.km': 'Kilometerstand',
+    'log.page': 'Seite',
   },
 };
 

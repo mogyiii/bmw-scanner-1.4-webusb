@@ -6,7 +6,7 @@ tags: cache, offline, pwa, release, service-worker, version
 source:
 - web/js/version.js  [6cab7031449769be]
 - web/sw.js  [1337a68134670fcb]
-- web/js/report.test.mjs  [ac50cadd7eec39e5]
+- web/js/report.test.mjs  [a1bfba3869239d44]
 builds_on:
 - web-app-architecture
 ---

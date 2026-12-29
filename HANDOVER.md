@@ -33,8 +33,11 @@
 
 ## Scope — settled 2026-11-03
 
-**In:** reading fault codes (including the airbag controller), clearing them, live values, service
-reset, module identification. The owner's original ask, unchanged.
+**In:** reading fault codes (including the airbag controller), clearing them, live values, module
+identification.
+
+**Service reset was in the original ask and is now out.** It turned out to be `0x3AED`, DS2 `0C 12 01`,
+an actuator call and therefore a write, and the cluster refuses it even from the vendor's software.
 
 **Out:** writing anything. Module coding — comfort closing, retrofit options — was raised, looked
 at, and deliberately dropped: the owner does not need it, and the risk is not symmetric with

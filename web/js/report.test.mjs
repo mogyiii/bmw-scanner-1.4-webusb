@@ -93,15 +93,15 @@ const bytes = (s) => Uint8Array.from(s.trim().split(/\s+/), (b) => parseInt(b, 1
 
 /* -- the chassis number ------------------------------------------------------------------------- */
 /*
- * The trace line below is lifted verbatim out of `log/teljesscan/Diagnosztikai napló.txt`. The
- * short chassis number sits in it as ASCII bytes, which is the form a redaction is most likely to
- * miss — and missing it would be worse than not offering the option, because the app would be
+ * The trace lines below are lifted verbatim out of `log/teljesscan/Diagnosztikai napló.txt`. The
+ * chassis number sits in them as ASCII bytes, and in the cluster's reply as packed decimal: the forms
+ * a redaction is most likely to miss — and missing it would be worse than not offering the option, because the app would be
  * reporting a removal that did not happen.
  */
 {
   const results = [
-    { vin: 'AY31060KP04220' },   // the cluster, full
-    { vin: 'KP04220' },          // engine controller and ABS, short form
+    { vin: 'AY31060KP04220' },   // the ABS, long form
+    { vin: 'KP04220' },          // engine controller and cluster, short form
     { vin: '0000000' },          // the Valvetronic, which has none stored
     { vin: null },               // a module that was never asked
   ];
@@ -110,6 +110,8 @@ const bytes = (s) => Uint8Array.from(s.trim().split(/\s+/), (b) => parseInt(b, 1
 
   const log = [
     '0x0DE7   B8 12 F1 02 1A 90 D3 B8 F1 12 09 5A 90 4B 50 30 34 32 32 30 B7',
+    '0x0DE7   B8 29 F1 02 1A 90 E8 B8 F1 29 10 5A 90 41 59 33 31 30 36 30 4B 50 30 34 32 32 30 B9',
+    '0xC6E1   80 05 02 02 85 80 0A A0 02 4B 50 04 22 00 15',
     '      VIN AY31060KP04220',
     '      VIN KP04220',
     '0x1B   A0 30 30 30 30 30 30 30 11',
@@ -117,10 +119,15 @@ const bytes = (s) => Uint8Array.from(s.trim().split(/\s+/), (b) => parseInt(b, 1
   const clean = R.redactVins(log, R.vinsIn(results));
 
   check('redact: no chassis number survives, in text or in hex',
-    /AY31060KP04220|KP04220|4B 50 30 34 32 32 30/.test(clean), false);
+    /AY31060KP04220|KP04220|41 59 33 31|4B 50/.test(clean), false);
   check('redact: the hex is masked byte-for-byte, so the frame keeps its length',
     clean.split('\n')[0],
     '0x0DE7   B8 12 F1 02 1A 90 D3 B8 F1 12 09 5A 90 .. .. .. .. .. .. .. B7');
+  check('redact: the cluster sends it as packed decimal, and that goes too',
+    clean.split('\n')[2],
+    '0xC6E1   80 05 02 02 85 80 0A A0 02 .. .. .. .. .. 15');
+  check('redact: the packed form goes even when only the long number was decoded',
+    R.redactVins('A0 02 4B 50 04 22 00 15', ['AY31060KP04220']), 'A0 02 .. .. .. .. .. 15');
   // Longest-first is what stops the short form surviving as a tail of the long one.
   check('redact: the long form does not leave its head behind',
     clean.includes('AY31060'), false);
@@ -132,6 +139,33 @@ const bytes = (s) => Uint8Array.from(s.trim().split(/\s+/), (b) => parseInt(b, 1
     R.redactVins('nothing here', R.vinsIn(results)), 'nothing here');
   check('redact: with no chassis numbers found, nothing is replaced',
     R.redactVins(log, R.vinsIn([{ vin: '0000000' }])), log);
+}
+
+/* -- what is left after a clear ----------------------------------------------------------------- */
+{
+  const none = { count: 0, entries: [] };
+  check('left: a locked shadow store is locked, not NaN and not empty',
+    R.faultsLeft({ faults: none, shadow: { locked: true } }), { count: 0, locked: true });
+  check('left: both stores are added up when both answered',
+    R.faultsLeft({ faults: { count: 2 }, shadow: { count: 1 } }), { count: 3, locked: false });
+  check('left: a module with no shadow store counts its live faults',
+    R.faultsLeft({ faults: { count: 1 }, shadow: null }), { count: 1, locked: false });
+}
+
+/* -- every reason has words --------------------------------------------------------------------- */
+/*
+ * `session.js` reports failures as keys into `i18n.js`, and `t` prints a key it does not know as it
+ * stands. A missing translation would therefore reach the screen as `reason.nolink`.
+ */
+{
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const used = [...new Set((read('./session.js') + read('./demo.js') + read('./app.js'))
+    .match(/'(?:reason|clear|log)\.[a-z]+'/g))];
+  const strings = read('./i18n.js');
+  check('reasons: every key in use is translated in all three languages',
+    used.filter((k) => strings.split(`\n    ${k}:`).length !== 4), []);
+  check('reasons: session.js holds no sentence of its own',
+    /reason: ['`](?!(?:reason|clear)\.)/.test(read('./session.js')), false);
 }
 
 /* -- the version -------------------------------------------------------------------------------- */

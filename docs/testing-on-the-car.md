@@ -1,5 +1,10 @@
 # Field test procedure — first contact with the car
 
+> **Historical.** This is the procedure for the retired Android app, written before the cable was
+> understood. Its premise, that the cable might be a transparent serial bridge, turned out to be
+> wrong. To read a car today, use the browser version: *Your first reading* in the
+> [README](../README.md#your-first-reading).
+
 The cable lives in the car, so there is no desk rehearsal: the first time it meets the phone is also
 the real test. The app is built around that. **One button does everything.**
 

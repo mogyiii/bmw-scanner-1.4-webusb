@@ -4,7 +4,7 @@ kind: fact
 status: planned
 tags: milestone, open-questions, planned, roadmap, todo
 source:
-- docs/MILESTONE-2.md  [e29a5e01c73b5407]
+- docs/MILESTONE-2.md  [b2b4950390c084e8]
 - docs/findings.md#🔬 A hypothesis for `0x50` and `0x68`, and what would test it — 2026-11-20  [20bdca01cbf4c920]
 part_of:
 - project-overview

@@ -15,11 +15,22 @@ import * as R from './report.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { ftdi: null, stop: false, busy: false, results: new Map() };
+const state = { ftdi: null, stop: false, busy: false, results: new Map(),
+  // Every chassis number behind the current trace. Kept apart from `results` because a failed
+  // re-read replaces a module's result while the bytes of the earlier read stay in the trace.
+  vins: new Set() };
 
 /** Thousands separators follow the chosen language, not the browser's. */
 const LOCALE = { hu: 'hu-HU', de: 'de-DE', en: 'en-GB' };
 const fmt = (n) => n.toLocaleString(LOCALE[lang] || 'en-GB');
+
+/**
+ * Why something failed, in the reader's language.
+ *
+ * `session.js` reports a key and, where there is one, the value to fill in. An exception's message
+ * goes through the same door: `t` hands back anything that is not a key unchanged.
+ */
+const reasonOf = (r) => (r.reason ? t(r.reason, r.reasonVars) : '');
 
 /* ------------------------------------------------------------------ tiles */
 
@@ -46,7 +57,7 @@ function tileFor(mod) {
   const locked = !!(mod.shadow && mod.shadow.locked);
   const count = mod.faults ? mod.faults.count : null;
   const state_ = mod.busy ? t('tile.busy')
-    : !mod.present ? (mod.reason || '—')
+    : !mod.present ? (reasonOf(mod) || '—')
     : count === null ? t('tile.unreadable')
     : count === 0 && shadowCount === 0 ? t(locked ? 'tile.shadowlocked' : 'tile.clean')
     : count === 0 ? tn('tile.shadowfaults', shadowCount)
@@ -87,7 +98,7 @@ async function readOne(mod) {
     setStatus(t('status.readone', { name: mod.name }));
   } catch (e) {
     state.results.delete(mod.addr);
-    setStatus(t('status.aborted', { msg: e.message }));
+    setStatus(t('status.aborted', { msg: t(e.message) }));
   } finally {
     state.busy = false;
     draw();
@@ -120,6 +131,7 @@ function huntTile() {
 }
 
 function draw() {
+  for (const r of state.results.values()) if (r.vin) state.vins.add(r.vin);
   const grid = $('grid');
   grid.textContent = '';
   for (const mod of P.MODULES) {
@@ -316,7 +328,7 @@ async function doUnlock(mod) {
   try {
     const result = await unlockShadow(state.ftdi, mod, trace);
     if (!result.ok) {
-      msg.textContent = t('clear.refused', { reason: result.reason });
+      msg.textContent = t('clear.refused', { reason: reasonOf(result) });
       btn.disabled = false;
       return;
     }
@@ -326,7 +338,7 @@ async function doUnlock(mod) {
     $('detail').close();
     showDetail(updated);
   } catch (e) {
-    msg.textContent = t('status.aborted', { msg: e.message });
+    msg.textContent = t('status.aborted', { msg: t(e.message) });
     btn.disabled = false;
   }
 }
@@ -340,7 +352,7 @@ async function doClear(mod) {
   try {
     const result = await clearFaults(state.ftdi, mod, trace);
     if (!result.ok) {
-      msg.textContent = t('clear.refused', { reason: result.reason });
+      msg.textContent = t('clear.refused', { reason: reasonOf(result) });
       btn.disabled = false;
       btn.textContent = t('btn.clear');
       return;
@@ -358,12 +370,12 @@ async function doClear(mod) {
         $('d-clearmsg').textContent = t('clear.blind');
         return;
       }
-      const left = fresh[0].faults.count + (fresh[0].shadow ? fresh[0].shadow.count : 0);
-      $('d-clearmsg').textContent = left === 0
-        ? t('clear.empty') : tn('clear.live', left);
+      const { count, locked } = R.faultsLeft(fresh[0]);
+      $('d-clearmsg').textContent = count > 0 ? tn('clear.live', count)
+        : t(locked ? 'clear.emptylocked' : 'clear.empty');
     }
   } catch (e) {
-    msg.textContent = t('status.aborted', { msg: e.message });
+    msg.textContent = t('status.aborted', { msg: t(e.message) });
     btn.disabled = false;
     btn.textContent = t('btn.clear');
   }
@@ -408,7 +420,7 @@ function buildLog() {
     const r = state.results.get(mod.addr);
     if (!r) continue;
     const head = `0x${mod.addr.toString(16).toUpperCase().padStart(2, '0')}  ${mod.name}`;
-    if (!r.present) { lines.push(`${head}  -  ${r.reason || t('reason.silent')}`); continue; }
+    if (!r.present) { lines.push(`${head}  -  ${reasonOf(r) || t('reason.silent')}`); continue; }
     lines.push(`${head}  ${t('log.present')}  (${r.kwp ? 'KWP2000' : 'DS2'})`);
     const ident = P.decodeIdent(r);
     if (ident) lines.push(`      BMWTNR ${ident.part}   HW ${ident.hw}`
@@ -418,9 +430,9 @@ function buildLog() {
     if (r.mileage) lines.push(`      ${t('log.km')} ${r.mileage} km`);
     if (r.live) lines.push(`      ${t('vital.rpm')} ${r.live.rpm} rpm`);
     if (r.adfg) lines.push(`      ADFG ${P.hex(r.adfg).replace(/ /g, '')}`);
-    if (r.service) lines.push(`      szerviz-számlálók ${r.service.join(' / ')}`);
+    if (r.service) lines.push(`      ${t('service.raw')} ${r.service.join(' / ')}`);
     if (r.pages) r.pages.forEach((pg, i) =>
-      lines.push(`      0x79DE lap ${i}  ${pg ? P.hex(pg) : '—'}`));
+      lines.push(`      0x79DE ${t('log.page')} ${i}  ${pg ? P.hex(pg) : '—'}`));
     if (r.ident) lines.push(`      ident ${P.hex(r.ident)}`);
     for (const [name, store, missing] of [
       [t('log.live'), r.faults, t('log.unanswered')],
@@ -547,7 +559,7 @@ function buildReport() {
   }
   for (const r of silent) {
     notes.push(`<li class="off"><b>${esc(nameOf(r))}</b> <span class="addr">${addrOf(r)}</span> — ${esc(
-      r.reason || t('reason.silent'))}</li>`);
+      reasonOf(r) || t('reason.silent'))}</li>`);
   }
   if (notes.length) parts.push(`<h2>${esc(t('rep.other'))}</h2><ul class="notes">${notes.join('')}</ul>`);
 
@@ -620,13 +632,14 @@ async function connect() {
     draw();
   } catch (e) {
     setStatus(e.name === 'NotFoundError'
-      ? t('status.nodevice') : t('status.failed', { msg: e.message }));
+      ? t('status.nodevice') : t('status.failed', { msg: t(e.message) }));
   }
 }
 
 async function run() {
   state.stop = false;
   state.results.clear();
+  state.vins.clear();
   $('trace').textContent = '';
   $('subtitle').textContent = t('app.subtitle.scanning');
   $('scan').disabled = true;
@@ -656,7 +669,7 @@ async function run() {
       : t('status.summary', { found: found.length, faulty: faulty.length })
         + (unreadable.length ? t('status.summary.unreadable', { n: unreadable.length }) : ''));
   } catch (e) {
-    setStatus(t('status.aborted', { msg: e.message }));
+    setStatus(t('status.aborted', { msg: t(e.message) }));
   } finally {
     $('scan').disabled = false;
     state.busy = false;
@@ -710,7 +723,7 @@ async function steeringLive() {
       },
     });
   } catch (e) {
-    note.textContent = t('status.aborted', { msg: e.message });
+    note.textContent = t('status.aborted', { msg: t(e.message) });
   } finally {
     state.busy = false;
     $('stop').hidden = true;
@@ -725,7 +738,7 @@ const REPO = 'mogyiii/bmw-scanner-1.4-webusb';
 /**
  * Sweeps the addresses this software has no module for, and offers up whatever answers.
  *
- * The point is other people's cars. This E46 has nine modules; another has a gearbox controller, a
+ * The point is other people's cars. This E46 has ten modules; another has a gearbox controller, a
  * navigation unit, a telephone. Their identity bytes are the whole of what is needed to add them,
  * so a find is turned straight into a prefilled issue rather than into a feature request the
  * finder has to write themselves.
@@ -801,7 +814,7 @@ async function hunt() {
       } catch (e) { $('reportmsg').textContent = t('status.noclipboard'); }
     };
   } catch (e) {
-    line.textContent = t('status.aborted', { msg: e.message });
+    line.textContent = t('status.aborted', { msg: t(e.message) });
   } finally {
     state.busy = false;
     $('stop').hidden = true;
@@ -810,7 +823,7 @@ async function hunt() {
 }
 
 /** The chassis numbers in this reading; the rule and the reasoning live in `report.js`. */
-const vinsSeen = () => R.vinsIn([...state.results.values()]);
+const vinsSeen = () => R.vinsIn([...state.vins].map((vin) => ({ vin })));
 
 /**
  * Asks before anything about the car leaves it, and says exactly what "anything" is.

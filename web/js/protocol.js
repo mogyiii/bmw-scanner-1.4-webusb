@@ -205,7 +205,7 @@ export function decodeKwpFaults(data) {
  * padding stripped first, because `0x57` pads six zeros past its three entries.
  *
  * Within an entry the code is the first byte and the parameter is the first non-zero byte after it:
- * `0B 00 AF` gives `0B/AF`, `1C 44 …` gives `1C/44`. **That rule is fitted to three modules and no
+ * `0B 00 AF` gives `0B/AF`, `1C 44 …` gives `1C/44`. **That rule is fitted to five modules and no
  * more**, which is why every entry keeps its raw bytes.
  */
 export function decodeFaults(frame) {
@@ -233,11 +233,11 @@ export function decodeFaults(frame) {
 }
 
 /**
- * The modules this car has, as the vendor's own scan found them.
+ * The modules this app has a tile for: the ten on the test car, and one from somebody else's.
  *
- * `kwp` marks the ones that ignore DS2 - the engine controller and the ABS, which the vendor's
- * report flags with an asterisk for the same reason. The engine controller answers `0x46F1` with
- * nothing but the echoed request and speaks KWP2000 instead.
+ * `kwp` marks the ones that ignore DS2 - the engine controller, the Valvetronic and the ABS. The
+ * vendor's report flags the first and the last with an asterisk for the same reason. The engine
+ * controller answers `0x46F1` with nothing but the echoed request and speaks KWP2000 instead.
  *
  * `0x1B` is the Valvetronic controller, and this project did not read it for a fortnight. It is not
  * in the vendor's DS2 probe list at all — only in its much shorter KWP one — so every sweep we ran
@@ -289,7 +289,7 @@ export const MODULES = [
  * software does not yet know how to present.
  */
 export const PROBE_ADDRESSES = [
-  0x00, 0x08, 0x12, 0x13, 0x16, 0x18, 0x1b, 0x1e, 0x22, 0x24, 0x28, 0x30, 0x32,
+  0x00, 0x08, 0x12, 0x13, 0x16, 0x18, 0x1b, 0x1e, 0x22, 0x24, 0x28, 0x29, 0x30, 0x32,
   0x33, 0x34, 0x3b, 0x40,
   0x44, 0x47, 0x48, 0x4a, 0x50, 0x51, 0x56, 0x57, 0x5a, 0x5b, 0x60, 0x65,
   0x66, 0x68, 0x6a, 0x6b, 0x70, 0x72, 0x74, 0x7f, 0x80, 0x81, 0x86, 0x98,

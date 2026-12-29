@@ -97,9 +97,9 @@ know where the line falls before plugging anything in.
 | **Odometer writing** | Refused on day one. There is no code here that could do it. |
 | **EEPROM read and write, module backup/restore** | Not implemented. The vendor software dumps module memory; this reads diagnostic data only. |
 | **Service interval reset** | Not implemented. It is an actuator call rather than a read, and on the test car the cluster refuses it even from PA-Soft. |
-| **Key and immobiliser programming** | Not implemented. PA-Soft has a full EWS suite — ten key slots with their fixed codes and passwords, enable and disable per key, auto-init, EWS erase and lock, EWS–DME sync-code adaptation for fitting a second-hand controller, and transponder writing in the ignition-lock coil. This reads the EWS's identity and faults and nothing else. |
+| **Key and immobiliser programming** | Not implemented. PA-Soft has a full EWS suite — ten key slots with their fixed codes and passwords, enable and disable per key, auto-init, EWS erase and lock, EWS–DME sync-code adaptation for fitting a second-hand controller, and transponder writing in the ignition-lock coil. This reads the EWS's identity, its faults and the engine speed it is told, and nothing else. |
 | **Most live values** | PA-Soft has live-data screens this does not. Engine speed and steering angle are the two this app reads, because they are the two that proved available on the test car. |
-| **Model coverage** | PA-Soft knows the whole DS2 generation. This knows the ten modules of one E46, plus a sweep that finds anything else and asks you to report it. |
+| **Model coverage** | PA-Soft knows the whole DS2 generation. This knows the ten modules of one E46 and the radio of another, plus a sweep that finds anything else and asks you to report it. |
 
 **Clearing faults is implemented**, on both protocols, with a read-back afterwards.
 
@@ -126,7 +126,7 @@ is its home; a service worker caches it on first load, so it starts with no sign
 ```sh
 cd web && python -m http.server 8000      # then http://localhost:8000
 node js/protocol.test.mjs                 # the decoders against the vendor's answers
-node js/report.test.mjs                   # the issue report, the link, VIN redaction, the version
+node js/report.test.mjs                   # the issue report, VIN redaction, translations, the version
 ```
 
 ## Tested on
@@ -164,7 +164,7 @@ worked" is as useful here as a failure.
 2. **Plug the cable into the phone** (USB-OTG adapter) or the computer.
 3. **Open the page** and press **Connect the cable**. The browser asks which device to share;
    pick the one named *BMW Scanner V14x*. The permission is remembered.
-4. **Press Read all.** It takes about a minute — ten modules, each needing its own connection
+4. **Press Read all.** It takes about a minute — eleven addresses, each needing its own connection
    because the link does not survive being reused across addresses.
 5. **You now have:** a tile per module with its fault count, the chassis number, odometer and
    engine speed in the header, and per module its BMW part number, hardware and software version
@@ -206,8 +206,8 @@ packer, which is reading, not writing — and that dump is `.gitignore`d, becaus
 hand out.
 
 This repository contains no vendor binary. The only compiled things in it are two small programs
-written for this project: the logging proxy and a Windows probe that sends our own frames through
-the genuine driver.
+written for this project — the logging proxy and a Windows probe that sends our own frames through
+the genuine driver — and the standard Gradle wrapper jar that builds the Android app.
 
 The application itself shares no code with the original. It is a new implementation of a protocol
 recovered by watching the wire, which is what the rest of this README is about.
@@ -296,6 +296,8 @@ Both rules reproduce every code the vendor printed for the test car.
 | `tools/form_atlas.py` | the vendor's 104 screens and every field name on them |
 | `tools/decode_proxy.py` | a capture replayed as the conversation it represents |
 | `tools/ftd2xx-proxy/` | a logging pass-through that sits under the genuine software |
+| `tools/ftd2xx-shim/` | a stand-in for the driver that answers with no cable attached |
+| `tools/usbparse.py` | a VirtualBox USB capture, decoded |
 | `tools/ds2-probe-win/` | our exact frames through the genuine driver, to isolate our own bugs |
 
 ## Documentation
@@ -305,7 +307,7 @@ Both rules reproduce every code the vendor printed for the test car.
 | [`docs/STATE.md`](docs/STATE.md) | one page: where things stand, the control set, and what has been done to this car |
 | [`docs/MILESTONE-2.md`](docs/MILESTONE-2.md) | each follow-on question, what is settled and what is not |
 | [`docs/findings.md`](docs/findings.md) | the full record, newest first, including the wrong turns |
-| [`docs/testing-on-the-car.md`](docs/testing-on-the-car.md) | the field procedure, for our own app |
+| [`docs/testing-on-the-car.md`](docs/testing-on-the-car.md) | the first field procedure, for the retired Android app; for the browser version see *Your first reading* above |
 | [`docs/outside-the-repo.md`](docs/outside-the-repo.md) | the artefacts that are not committed, why, and the vendor-capture procedure |
 
 `findings.md` keeps its mistakes on the page deliberately. Several conclusions here were
@@ -320,9 +322,13 @@ web/                     the browser version
   js/protocol.js         framing, scrambling, commands, decoding
   js/session.js          the measured order of the conversation
   js/app.js              tiles and dialogs; knows nothing about USB
-  js/i18n.js             English and Hungarian
+  js/report.js           the unknown-module issue, and redacting the chassis number
+  js/i18n.js             English, German and Hungarian
+  js/version.js          the version number; sw.js carries the same one
   js/demo.js             recorded replies, for ?demo=1
   js/protocol.test.mjs   the decoders against the vendor's own answers
+  js/report.test.mjs     the issue report, redaction, translations and the version
+  sw.js                  the offline cache
 app/                     the Android application, finished and unmaintained
 docs/  tools/  log/      state and findings, analysis scripts, captures from the car
 ```

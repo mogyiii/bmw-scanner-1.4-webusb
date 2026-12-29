@@ -6,7 +6,7 @@ tags: 0xa77a, challenge, limitation, protocol, replay, response, sign-on
 source:
 - web/js/protocol.js#SIGN_ON_FRAME  [a203d01d5ee1df1d]
 - web/js/protocol.js#matchesRecordedCable  [8a127061344dff63]
-- web/js/session.js#connect  [435d41a8f849d722]
+- web/js/session.js#connect  [55251784082ea1d4]
 - docs/findings.md#Run 32: the cable issues a challenge, and the software answers it  [41d542418fb56236]
 builds_on:
 - frame-format-scrambling

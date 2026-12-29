@@ -4,9 +4,9 @@ kind: howto
 status: built
 tags: capture, field, howto, proxy, vendor, vm, xp
 source:
-- docs/outside-the-repo.md#The one thing that was genuinely undocumented  [c2cf6457419a5a26]
+- docs/outside-the-repo.md#The one thing that was genuinely undocumented  [25290d6b98c1eaf8]
 - HANDOVER.md#Environment  [3e3996db1f5ade35]
-- docs/MILESTONE-2.md#On capturing more  [3868aaa36fdab026]
+- docs/MILESTONE-2.md#On capturing more  [b107f8c610194128]
 builds_on:
 - re-tooling
 - research-method-rules

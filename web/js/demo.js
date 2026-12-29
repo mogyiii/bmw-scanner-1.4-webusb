@@ -94,7 +94,7 @@ export function replay() {
   const out = [];
   for (const mod of P.MODULES) {
     const rec = RECORDED[mod.addr];
-    if (!rec) { out.push({ ...mod, present: false, reason: 'nincs rögzítve' }); continue; }
+    if (!rec) { out.push({ ...mod, present: false, reason: 'reason.notrecorded' }); continue; }
 
     const result = { ...mod, present: true, ident: b(rec.ident) };
     if (mod.kwp) {
